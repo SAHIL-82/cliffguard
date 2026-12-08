@@ -8,8 +8,8 @@ The rules below are non-negotiable.
    hardware occupancy, wave quantization, `__launch_bounds__` register-cap ladder.
 2. `cliffguard/parsers/ptxas_parser.py`, `cliffguard/parsers/ncu_parser.py`,
    `cliffguard/triage.py`: static `ptxas -v` and runtime `ncu --csv` parsers and a
-   5-regime deterministic bottleneck classifier, with an explicit abstain policy
-   for compute-saturated kernels.
+   5-regime deterministic bottleneck classifier (plus an `UNCLASSIFIED` fallback),
+   with an explicit abstain policy for compute-saturated and unclassified kernels.
 3. `cliffguard/cuda_gate.py`: CUDA 13.0 `.pragma "enable_smem_spilling"` static
    eligibility checker, precedence-safe frontier generator, 100 KB SMEM
    occupancy-collapse guard.
@@ -53,13 +53,14 @@ values that are not in this table.
 - Guard against both 100 KB (`sm_86`/`sm_89`) SMEM occupancy collapse and
   non-monotonic `ptxas` spill increases.
 
-## 4. Triage regimes (5 deterministic classes)
+## 4. Triage regimes (5 deterministic classes plus a fallback)
 
 - `L2_DRAM_SPILL_THRASHING`
 - `LSU_THROTTLED_L1_SPILL`
 - `WAVE_OCCUPANCY_CLIFF`
 - `SMEM_BANK_OR_CARVEOUT_BOUND`
 - `COMPUTE_OR_BW_SATURATED` (explicit abstain)
+- `UNCLASSIFIED` (6th value: no rule matched; always `abstain=True`)
 
 Support both 2025/2026 `ncu` stall metric names
 (`smsp__average_warps_issue_stalled_<reason>_per_issue_active.ratio`) and the

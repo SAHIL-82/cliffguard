@@ -15,6 +15,24 @@ _STALL_PATTERNS = (
     ("pct", re.compile(
         r"^smsp__warp_issue_stalled_(\w+?)_per_warp_active\.pct$")),
 )
+# Standard Nsight Compute metric names. Confirm against `ncu --query-metrics`
+# on the target toolkit. Later entries in a tuple are accepted alternates.
+SM_THROUGHPUT = (
+    "sm__throughput.avg.pct_of_peak_sustained_elapsed",
+    "gpu__compute_throughput.avg.pct_of_peak_sustained_elapsed",
+)
+DRAM_THROUGHPUT = (
+    "gpu__dram_throughput.avg.pct_of_peak_sustained_elapsed",
+    "dram__throughput.avg.pct_of_peak_sustained_elapsed",
+)
+L1_HIT = ("l1tex__t_sector_hit_rate.pct",)
+L2_HIT = ("lts__t_sector_hit_rate.pct", "lts__average_t_sector_hit_rate.pct")
+LOCAL_LD = "l1tex__t_sectors_pipe_lsu_mem_local_op_ld.sum"
+LOCAL_LD_HIT = "l1tex__t_sectors_pipe_lsu_mem_local_op_ld_lookup_hit.sum"
+LOCAL_LD_MISS = "l1tex__t_sectors_pipe_lsu_mem_local_op_ld_lookup_miss.sum"
+SMEM_CONFLICTS = ("l1tex__data_bank_conflicts_pipe_lsu_mem_shared.sum",)
+SMEM_ACCESSES = ("l1tex__data_bank_accesses_pipe_lsu_mem_shared.sum",)
+
 _META = {"ID", "Process ID", "Process Name", "Host Name", "Kernel Name",
          "Context", "Stream", "Block Size", "Grid Size", "Device", "CC"}
 
@@ -39,6 +57,20 @@ class NcuKernel:
     def get(self, *names: str) -> float | None:
         """First of the named metrics that is present."""
         return next((self.metrics[n] for n in names if n in self.metrics), None)
+
+    def local_load_l1_hit_rate(self) -> float | None:
+        """Percent of local-memory load sectors that hit in L1."""
+        hit, miss = self.metrics.get(LOCAL_LD_HIT), self.metrics.get(LOCAL_LD_MISS)
+        total = self.metrics.get(LOCAL_LD)
+        if total is None and hit is not None and miss is not None:
+            total = hit + miss
+        if not total:
+            return None
+        if hit is None:
+            if miss is None:
+                return None
+            hit = total - miss
+        return 100.0 * hit / total
 
     def stalls(self) -> dict[str, float]:
         """Stall reason -> value, all taken from one metric format.

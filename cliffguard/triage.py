@@ -1,4 +1,4 @@
-"""Deterministic 5-regime bottleneck classifier.
+"""Deterministic bottleneck classifier: 5 regimes plus UNCLASSIFIED.
 
 Thresholds are initial heuristics that have not been calibrated on hardware.
 
@@ -8,8 +8,7 @@ Rules are evaluated in this order and the first match wins:
   3. COMPUTE_OR_BW_SATURATED     SM or DRAM throughput near peak -> abstain
   4. SMEM_BANK_OR_CARVEOUT_BOUND bank conflicts, or SMEM caps residency
   5. WAVE_OCCUPANCY_CLIFF        reachable register cliff, or poor tail wave
-If nothing matches, the result is COMPUTE_OR_BW_SATURATED with abstain=True and
-a reason saying that saturation was not observed.
+If nothing matches, the result is UNCLASSIFIED with abstain=True.
 """
 
 from __future__ import annotations
@@ -22,23 +21,13 @@ from .occupancy_wave import (
     CliffReport, Occupancy, Waves, compute_occupancy, compute_waves,
     find_register_cliffs,
 )
-from .parsers.ncu_parser import NcuKernel
+from .parsers.ncu_parser import (
+    DRAM_THROUGHPUT, L1_HIT, L2_HIT, SM_THROUGHPUT, SMEM_ACCESSES, SMEM_CONFLICTS,
+    NcuKernel,
+)
 from .parsers.ptxas_parser import (
     KernelStats, LocalMemoryKind, PtxLocalScan, classify_local_memory,
 )
-
-L2_HIT = ("lts__t_sector_hit_rate.pct", "lts__average_t_sector_hit_rate.pct")
-DRAM_THROUGHPUT = (
-    "gpu__dram_throughput.avg.pct_of_peak_sustained_elapsed",
-    "dram__throughput.avg.pct_of_peak_sustained_elapsed",
-)
-SM_THROUGHPUT = (
-    "sm__throughput.avg.pct_of_peak_sustained_elapsed",
-    "gpu__compute_throughput.avg.pct_of_peak_sustained_elapsed",
-)
-SMEM_CONFLICTS = ("l1tex__data_bank_conflicts_pipe_lsu_mem_shared.sum",)
-SMEM_ACCESSES = ("l1tex__data_bank_accesses_pipe_lsu_mem_shared.sum",)
-
 
 class Regime(str, Enum):
     L2_DRAM_SPILL_THRASHING = "L2_DRAM_SPILL_THRASHING"
@@ -46,6 +35,7 @@ class Regime(str, Enum):
     WAVE_OCCUPANCY_CLIFF = "WAVE_OCCUPANCY_CLIFF"
     SMEM_BANK_OR_CARVEOUT_BOUND = "SMEM_BANK_OR_CARVEOUT_BOUND"
     COMPUTE_OR_BW_SATURATED = "COMPUTE_OR_BW_SATURATED"
+    UNCLASSIFIED = "UNCLASSIFIED"
 
 
 @dataclass(frozen=True)
@@ -131,6 +121,11 @@ def diagnose(
         reasons.append("no ptxas record: register spills cannot be established")
     elif classify_local_memory(stats, ptx_scan) is LocalMemoryKind.STACK_ONLY:
         reasons.append("local memory is stack/array use with zero register spills")
+
+    for label, value in (("L1 hit rate", ncu.get(*L1_HIT)),
+                         ("local-load L1 hit rate", ncu.local_load_l1_hit_rate())):
+        if value is not None:
+            reasons.append(f"{label} {value:.1f}%")
 
     def done(regime: Regime, why: list[str], actions: list[str],
              abstain: bool = False) -> Diagnosis:
@@ -225,7 +220,7 @@ def diagnose(
                 f"{waves.blocks_per_wave} blocks per wave",
             ])
 
-    return done(Regime.COMPUTE_OR_BW_SATURATED, [
-        "no rule matched: abstaining; saturation was NOT observed in the counters",
+    return done(Regime.UNCLASSIFIED, [
+        "no rule matched: abstaining",
     ], ["Collect more counters (all stall reasons, throughput, L2 hit rate)"],
         abstain=True)

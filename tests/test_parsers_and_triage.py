@@ -205,5 +205,26 @@ def test_too_few_stall_reasons_disables_stall_rules():
 
 def test_no_data_abstains_without_claiming_saturation():
     d = diagnose(None, None)
-    assert d.abstain
-    assert "NOT observed" in d.confidence_reasons[0]
+    assert d.regime is Regime.UNCLASSIFIED and d.abstain
+    assert "no rule matched" in d.confidence_reasons[0]
+
+
+def test_unremarkable_counters_are_unclassified_not_saturated():
+    stats = KernelStats("k", "sm_80", registers=32)
+    k = NcuKernel("k", metrics={**stalls(wait=1.0, not_selected=1.0, long_scoreboard=1.0),
+                                "sm__throughput.avg.pct_of_peak_sustained_elapsed": 40.0})
+    d = diagnose(stats, k, threads_per_block=256, grid_blocks=100000)
+    assert d.regime is Regime.UNCLASSIFIED and d.abstain
+
+
+def test_local_load_hit_rate():
+    p = "l1tex__t_sectors_pipe_lsu_mem_local_op_ld"
+    full = NcuKernel("k", metrics={f"{p}.sum": 200, f"{p}_lookup_hit.sum": 50,
+                                   f"{p}_lookup_miss.sum": 150})
+    assert full.local_load_l1_hit_rate() == 25.0
+    assert NcuKernel("k", metrics={f"{p}.sum": 200, f"{p}_lookup_miss.sum": 150}
+                     ).local_load_l1_hit_rate() == 25.0
+    assert NcuKernel("k", metrics={f"{p}.sum": 0}).local_load_l1_hit_rate() is None
+    assert NcuKernel("k").local_load_l1_hit_rate() is None
+    d = diagnose(None, full)
+    assert "local-load L1 hit rate 25.0%" in d.confidence_reasons
