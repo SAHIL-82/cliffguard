@@ -31,6 +31,12 @@ Not yet exercised on real hardware.
     cliffguard occupancy --arch sm_90 --threads 64 --regs 136 --grid 8192 --num-sms 132
     cliffguard triage --ptxas build.log --ncu profile.csv [--kernel NAME] [--json]
     cliffguard gate kernel.cu --arch sm_86 --dry-run
+    cliffguard report results.json -o report.html
+
+## GPU smoke test and benchmarks
+
+    scripts/gpu_smoke_test.sh          # raw logs in artifacts/smoke/
+    python3 benchmarks/run_suite.py    # see benchmarks/README.md
 
 ## Development
 

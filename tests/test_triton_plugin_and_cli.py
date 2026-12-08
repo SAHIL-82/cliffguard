@@ -107,7 +107,7 @@ def test_cliff_snapping_66_and_42_but_not_64():
 
 
 def test_no_snap_when_waves_would_not_drop():
-    p = pruner(mock_jit({64: 66}))
+    p = pruner(mock_jit({64: 66}), require_wave_reduction=True)
     # 4096 blocks: 6 waves at 7 blocks/SM, 5 at 8.
     assert variants(p.early_config_prune([cfg()], {"M": 4096, "N": 4096})) == {(64, 64)}
     # 384 blocks: one wave either way.
@@ -115,7 +115,7 @@ def test_no_snap_when_waves_would_not_drop():
 
 
 def test_problem_size_passed_as_keywords():
-    p = pruner(mock_jit({64: 66}))
+    p = pruner(mock_jit({64: 66}), require_wave_reduction=True)
     out = p.early_config_prune([cfg()], {}, M=512, N=3072)
     assert variants(out) == set()
 

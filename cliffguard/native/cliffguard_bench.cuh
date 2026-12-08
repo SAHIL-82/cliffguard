@@ -57,6 +57,8 @@ int run(int argc, char** argv, Launch launch, const void* output,
   CLIFFGUARD_CHECK(cudaMalloc(&flush, flush_bytes));
   std::printf("CLIFFGUARD_L2_BYTES %zu\n", static_cast<size_t>(prop.l2CacheSize));
   std::printf("CLIFFGUARD_FLUSH_BYTES %zu\n", flush_bytes);
+  std::printf("CLIFFGUARD_SMS %d\n", prop.multiProcessorCount);
+  std::printf("CLIFFGUARD_CC sm_%d%d\n", prop.major, prop.minor);
 
   cudaStream_t stream;
   cudaEvent_t start, stop;

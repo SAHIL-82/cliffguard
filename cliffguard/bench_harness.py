@@ -12,7 +12,7 @@ import shutil
 import statistics
 import struct
 import subprocess
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Callable, Iterable, Sequence
 
@@ -32,6 +32,7 @@ class BenchResult:
     p20_ms: float
     p80_ms: float
     samples_ms: tuple[float, ...]
+    info: dict[str, str] = field(default_factory=dict)  # native driver facts
 
 
 def summarize(samples_ms: Iterable[float]) -> BenchResult:
@@ -132,7 +133,9 @@ def run_native(
     samples = [float(v) for v in fields.get("CLIFFGUARD_TIME_MS", [])]
     if len(samples) != runs:
         raise RuntimeError(f"expected {runs} timings, got {len(samples)}")
-    return summarize(samples)
+    info = {key.removeprefix("CLIFFGUARD_").lower(): values[0]
+            for key, values in fields.items() if key != "CLIFFGUARD_TIME_MS"}
+    return replace(summarize(samples), info=info)
 
 
 # --- numerical parity ---------------------------------------------------

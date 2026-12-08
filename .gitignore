@@ -16,6 +16,9 @@ dist/
 *.ncu-rep
 build/
 
+# Local run outputs
+artifacts/
+
 # macOS
 .DS_Store
 

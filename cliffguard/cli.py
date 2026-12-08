@@ -1,4 +1,4 @@
-"""`cliffguard` command line: occupancy, triage, gate."""
+"""`cliffguard` command line: occupancy, triage, gate, report."""
 
 from __future__ import annotations
 
@@ -15,6 +15,7 @@ from .arch_specs import ARCHS, get_arch
 from .occupancy_wave import compute_occupancy, compute_waves, find_register_cliffs
 from .parsers.ncu_parser import parse_ncu_csv
 from .parsers.ptxas_parser import parse_ptxas_log
+from .report import write_report
 from .triage import diagnose
 
 
@@ -174,6 +175,11 @@ def _gate(args) -> None:
               "compile guards have not run")
 
 
+def _report(args) -> None:
+    write_report(args.results, args.output)
+    print(args.output)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="cliffguard", description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -212,6 +218,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     for p in sub.choices.values():
         p.add_argument("--json", action="store_true")
+
+    p = sub.add_parser("report", help="static HTML report from results.json")
+    p.add_argument("results", help="results.json from benchmarks/run_suite.py")
+    p.add_argument("-o", "--output", default="report.html")
+    p.set_defaults(func=_report)
     return parser
 
 

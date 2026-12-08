@@ -107,6 +107,7 @@ class TritonCliffPruner:
         grid_estimator: GridEstimator = gemm_grid_estimate,
         min_wave_efficiency: float = 0.5,
         max_synthesized_variants: int = 4,
+        require_wave_reduction: bool = False,
         max_workers: int = 4,
         ptxas: str | None = None,
     ):
@@ -117,6 +118,9 @@ class TritonCliffPruner:
         self.grid_estimator = grid_estimator
         self.min_wave_efficiency = min_wave_efficiency
         self.max_synthesized_variants = max_synthesized_variants
+        # Off by default: more resident warps can hide latency even when the
+        # wave count of a large grid stays the same.
+        self.require_wave_reduction = require_wave_reduction
         self.max_workers = max_workers
         self.log: list[str] = []  # why configs were dropped or added
         self._records: list[tuple[dict, int | None, JitStats | None]] = []
@@ -225,7 +229,7 @@ class TritonCliffPruner:
         distance = stats.registers - target.max_regs
         if not 1 <= distance <= MAX_SNAP_DISTANCE:
             return None
-        if grid and sms and report.current.b_res:
+        if self.require_wave_reduction and grid and sms and report.current.b_res:
             if (compute_waves(grid, target.b_res, sms).waves
                     >= compute_waves(grid, report.current.b_res, sms).waves):
                 return None  # more residency would not remove a wave
