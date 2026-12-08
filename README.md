@@ -16,6 +16,16 @@ OpenAI Triton.
 All files live under `cliffguard/`. These modules are the planned design;
 they are implemented in phases.
 
+## Running on a GPU (Linux, CUDA toolkit)
+
+Not yet exercised on real hardware.
+
+- `cuda_gate.run_gate(..., compiler=NvccCompiler(arch, include_dir=...))`
+  compiles the baseline and candidates with `nvcc`.
+- Write a driver around `cliffguard/native/cliffguard_bench.cuh`, build it with
+  `nvcc -I cliffguard/native`, and time it with `bench_harness.run_native`.
+- `bench_harness.run_compute_sanitizer` wraps `compute-sanitizer` if installed.
+
 ## Development
 
     python3 -m venv .venv
