@@ -26,6 +26,12 @@ Not yet exercised on real hardware.
   `nvcc -I cliffguard/native`, and time it with `bench_harness.run_native`.
 - `bench_harness.run_compute_sanitizer` wraps `compute-sanitizer` if installed.
 
+## Command line
+
+    cliffguard occupancy --arch sm_90 --threads 64 --regs 136 --grid 8192 --num-sms 132
+    cliffguard triage --ptxas build.log --ncu profile.csv [--kernel NAME] [--json]
+    cliffguard gate kernel.cu --arch sm_86 --dry-run
+
 ## Development
 
     python3 -m venv .venv

@@ -50,6 +50,9 @@ values that are not in this table.
   - no `setmaxnreg`
   - no non-inlined device-ABI calls (`C7800`)
   - explicit `__launch_bounds__`
+- On `sm_86`/`sm_89`, SMEM spilling that drops residency by 50% or more is
+  allowed only if baseline static spill bytes exceed
+  `min_spill_bytes_for_severe_drop` (default 64).
 - Guard against both 100 KB (`sm_86`/`sm_89`) SMEM occupancy collapse and
   non-monotonic `ptxas` spill increases.
 

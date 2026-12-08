@@ -24,6 +24,8 @@ from .parsers.ptxas_parser import KernelStats, parse_ptxas_log
 
 MIN_CUDA = (13, 0)
 COLLAPSE_ARCHS = ("sm_86", "sm_89")  # 100 KB of SMEM per SM
+SEVERE_DROP = 0.5
+MIN_SPILL_BYTES_FOR_SEVERE_DROP = 64
 PRAGMA_BLOCK = (
     "\n#if defined(__CUDA_ARCH__) && (CUDART_VERSION >= 13000)\n"
     '    asm(".pragma \\"enable_smem_spilling\\";");\n'
@@ -397,7 +399,7 @@ class NvccCompiler:
         return (int(m[1]), int(m[2])) if m else None
 
 
-def _match_kernel(
+def match_kernel(
     records: list[KernelStats], kernel: str, arch: str
 ) -> KernelStats | str:
     mangled = re.compile(rf"^_Z.*?(?<!\d){len(kernel)}{re.escape(kernel)}")
@@ -423,7 +425,7 @@ def _build(compiler: Compiler, source: str, flags: Sequence[str],
         return Build(error="compiler reported C7800 (non-inlined device-ABI call)")
     if result.returncode != 0:
         return Build(error=f"compile failed ({result.returncode}): {result.output[-2000:]}")
-    match = _match_kernel(parse_ptxas_log(result.output), kernel, arch)
+    match = match_kernel(parse_ptxas_log(result.output), kernel, arch)
     return Build(error=match) if isinstance(match, str) else Build(stats=match)
 
 
@@ -436,12 +438,15 @@ def _spill_bytes(stats: KernelStats) -> int:
 def occupancy_collapse_guard(
     arch: str, baseline: Occupancy, base_stats: KernelStats,
     cand: Occupancy, cand_stats: KernelStats,
+    min_spill_bytes_for_severe_drop: int = MIN_SPILL_BYTES_FOR_SEVERE_DROP,
 ) -> str | None:
     """Reject a loss of residency on 100 KB parts that spill savings don't cover.
 
     Residency is compared in resident warps/SM so that block sizes can differ.
     "Covered" means the fraction of spill bytes removed is at least the fraction
-    of resident warps lost. This is a static heuristic, not a performance model.
+    of resident warps lost. A loss of half or more additionally requires baseline
+    spill bytes above min_spill_bytes_for_severe_drop, because tiny spills are
+    likely absorbed by L1. This is a static heuristic, not a performance model.
     """
     if arch not in COLLAPSE_ARCHS:
         return None
@@ -450,6 +455,10 @@ def occupancy_collapse_guard(
         return None
     lost = (before - after) / before
     spilled = _spill_bytes(base_stats)
+    if lost >= SEVERE_DROP and spilled <= min_spill_bytes_for_severe_drop:
+        return (f"severe occupancy drop on {arch}: resident warps/SM {before} -> "
+                f"{after} ({lost:.0%} lost), but baseline spills are only {spilled} "
+                f"bytes (need > {min_spill_bytes_for_severe_drop})")
     saved = (spilled - _spill_bytes(cand_stats)) / spilled if spilled else 0.0
     if saved >= lost:
         return None
@@ -501,6 +510,7 @@ def run_gate(
     dynamic_smem_bytes: int = 0,
     cuda_version: tuple[int, int] | None = None,
     max_workers: int = 4,
+    min_spill_bytes_for_severe_drop: int = MIN_SPILL_BYTES_FOR_SEVERE_DROP,
 ) -> GateReport:
     """Compile the unchanged baseline and every candidate, then apply guards.
 
@@ -562,7 +572,8 @@ def run_gate(
             reasons += filter(None, (
                 spill_increase_guard(reference, built.stats),
                 occupancy_collapse_guard(
-                    arch, base_occ, base.stats, occ, built.stats),
+                    arch, base_occ, base.stats, occ, built.stats,
+                    min_spill_bytes_for_severe_drop),
             ))
         evaluations.append(Evaluation(
             cand, not reasons, tuple(reasons), built.stats, occ))

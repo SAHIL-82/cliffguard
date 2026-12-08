@@ -212,7 +212,7 @@ def spilling(report):
 def test_pipeline_rejects_occupancy_collapse():
     report = gate(fake_compiler("sm_86", 0, 0, smem_pragma=46080))
     assert spilling(report) and not any(e.accepted for e in spilling(report))
-    assert any("occupancy collapse" in r for e in spilling(report) for r in e.reasons)
+    assert any("severe occupancy drop" in r for e in spilling(report) for r in e.reasons)
 
 
 def test_pipeline_rejects_spill_increase():
