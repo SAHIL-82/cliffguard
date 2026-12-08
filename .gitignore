@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+.pytest_cache/
+dist/
+
+# CUDA / C++ build artifacts
+*.o
+*.cubin
+*.ptx
+*.fatbin
+*.nsys-rep
+*.ncu-rep
+build/
+
+# macOS
+.DS_Store
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*~
