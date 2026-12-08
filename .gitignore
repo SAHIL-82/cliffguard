@@ -10,6 +10,7 @@ dist/
 *.o
 *.cubin
 *.ptx
+!tests/fixtures/*.ptx
 *.fatbin
 *.nsys-rep
 *.ncu-rep

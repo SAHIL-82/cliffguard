@@ -1,0 +1,9 @@
+==PROF== Connected to process 4242
+result OK, 3 iterations
+"ID","Process ID","Process Name","Host Name","Kernel Name","Context","Stream","Block Size","Grid Size","Device","CC","Metric Name","Metric Unit","Metric Value"
+"0","4242","app","127.0.0.1","md","1","7","(256, 1, 1)","(4096, 1, 1)","0","8.0","smsp__average_warps_issue_stalled_math_pipe_throttle_per_issue_active.ratio","","6.0"
+"0","4242","app","127.0.0.1","md","1","7","(256, 1, 1)","(4096, 1, 1)","0","8.0","smsp__average_warps_issue_stalled_wait_per_issue_active.ratio","","9.0"
+"0","4242","app","127.0.0.1","md","1","7","(256, 1, 1)","(4096, 1, 1)","0","8.0","smsp__average_warps_issue_stalled_not_selected_per_issue_active.ratio","","5.0"
+"0","4242","app","127.0.0.1","md","1","7","(256, 1, 1)","(4096, 1, 1)","0","8.0","smsp__average_warps_issue_stalled_long_scoreboard_per_issue_active.ratio","","1.0"
+"0","4242","app","127.0.0.1","md","1","7","(256, 1, 1)","(4096, 1, 1)","0","8.0","sm__throughput.avg.pct_of_peak_sustained_elapsed","","91.4"
+"0","4242","app","127.0.0.1","md","1","7","(256, 1, 1)","(4096, 1, 1)","0","8.0","gpu__dram_throughput.avg.pct_of_peak_sustained_elapsed","","8.0"

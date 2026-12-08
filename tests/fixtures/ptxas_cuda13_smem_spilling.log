@@ -1,0 +1,4 @@
+ptxas info    : Compiling entry function 'foo' for 'sm_90'
+ptxas info    : Function properties for foo
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 255 registers, used 0 barriers, 46080 bytes smem

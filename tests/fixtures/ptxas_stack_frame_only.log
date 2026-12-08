@@ -1,0 +1,4 @@
+ptxas info    : Compiling entry function '_Z4histPi' for 'sm_89'
+ptxas info    : Function properties for _Z4histPi
+    256 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 22 registers, used 0 barriers, 368 bytes cmem[0]

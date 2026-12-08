@@ -1,0 +1,10 @@
+ptxas info    : Compiling entry function '_Z4axpyfPKfPfi' for 'sm_80'
+ptxas info    : Function properties for _Z4axpyfPKfPfi
+ptxas info    :     0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 12 registers, 380 bytes cmem[0], 8 bytes cmem[2]
+ptxas info    : Function properties for _Z6helperf
+    64 bytes stack frame, 32 bytes spill stores, 32 bytes spill loads
+ptxas info    : Compiling entry function '_Z5tiledPf' for 'sm_86'
+ptxas info    : Function properties for _Z5tiledPf
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 40 registers, used 1 barriers, 4096 bytes smem, 360 bytes cmem[0]

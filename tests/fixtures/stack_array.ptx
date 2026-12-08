@@ -1,0 +1,16 @@
+.version 9.0
+.target sm_89
+.func helper(.param .b32 x);
+.visible .entry _Z4histPi(.param .u64 p)
+{
+    .local .align 4 .b8 __local_depot0[256];
+    // st.local in a comment is not counted
+    st.local.u32 [%r1], %r2;
+    ld.local.u32 %r3, [%r1];
+    ld.volatile.local.u32 %r4, [%r1];
+    ret;
+}
+.func helper(.param .b32 x)
+{
+    ret;
+}
